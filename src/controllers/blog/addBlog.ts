@@ -1,6 +1,7 @@
-const { Blog } = require("../../models");
+import { Request, Response } from "express";
+import { Blog } from "../../models";
 
-const addBlog = async (req, res) => {
+const addBlog = async (req: Request, res: Response): Promise<Response | void> => {
   try {
     const {
       blogImageUrl,
@@ -24,7 +25,7 @@ const addBlog = async (req, res) => {
       return res.status(400).send("Missing required fields.");
     }
 
-    const newBlog = Blog({
+    const newBlog = new Blog({
       blogImageUrl,
       innerCoverURL,
       title,
@@ -36,15 +37,15 @@ const addBlog = async (req, res) => {
 
     try {
       await newBlog.save();
-      res.status(201).send("Blog created successfully.");
+      return res.status(201).send("Blog created successfully.");
     } catch (saveError) {
       console.error("Error saving blog:", saveError);
-      res.status(500).send("Error saving blog to the database.");
+      return res.status(500).send("Error saving blog to the database.");
     }
   } catch (error) {
     console.error("Error processing request:", error);
-    res.status(500).send("Internal Server Error");
+    return res.status(500).send("Internal Server Error");
   }
 };
 
-module.exports = addBlog;
+export default addBlog;
