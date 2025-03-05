@@ -1,6 +1,7 @@
-const { Review } = require("../../models");
+import { Request, Response } from "express";
+import { Review } from "../../models";
 
-const addReview = async (req, res) => {
+const addReview = async (req: Request, res: Response): Promise<Response | void> => {
   try {
     const { clientImageUrl, name, review } = req.body;
 
@@ -8,7 +9,7 @@ const addReview = async (req, res) => {
       return res.status(400).send("Missing required fields.");
     }
 
-    const newReview = Review({
+    const newReview = new Review({
       clientImageUrl,
       name,
       review,
@@ -16,15 +17,15 @@ const addReview = async (req, res) => {
 
     try {
       await newReview.save();
-      res.status(201).send("Review created successfully.");
+      return res.status(201).send("Review created successfully.");
     } catch (saveError) {
       console.error("Error saving review:", saveError);
-      res.status(500).send("Error saving review to the database.");
+      return res.status(500).send("Error saving review to the database.");
     }
   } catch (error) {
     console.error("Error processing request:", error);
-    res.status(500).send("Internal Server Error");
+    return res.status(500).send("Internal Server Error");
   }
 };
 
-module.exports = addReview;
+export default addReview;
