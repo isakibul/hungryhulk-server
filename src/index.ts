@@ -1,12 +1,12 @@
-require("dotenv").config();
-const http = require("http");
-const app = require("./app");
-const dbConnection = require("./db");
+import "dotenv/config";
+import http from "http";
+import app from "./app";
+import dbConnection from "./db";
 
 const server = http.createServer(app);
 const PORT = process.env.PORT || 5000;
 
-const main = async () => {
+const main = async (): Promise<void> => {
   try {
     await dbConnection();
     server.listen(PORT, () => {
@@ -20,4 +20,4 @@ const main = async () => {
   }
 };
 
-main();
+void main();
