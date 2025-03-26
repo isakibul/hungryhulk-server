@@ -1,20 +1,18 @@
-import "dotenv/config";
 import mongoose from "mongoose";
-
-const dbConnectionString = process.env.MONGODB_URI;
+import env from "../config/env";
 
 const dbConnection = async (): Promise<void> => {
-  if (!dbConnectionString) {
-    throw new Error("MONGODB_URI is not defined in environment variables");
-  }
-
   try {
-    await mongoose.connect(dbConnectionString);
-    console.log("Successfully connected to the database");
+    const conn = await mongoose.connect(env.mongodbUri);
+    console.log(`Successfully connected to MongoDB (${conn.connection.host})`);
   } catch (error) {
     console.error("MongoDB connection failed:", error);
     throw error;
   }
+};
+
+export const disconnectDatabase = async (): Promise<void> => {
+  await mongoose.disconnect();
 };
 
 export default dbConnection;

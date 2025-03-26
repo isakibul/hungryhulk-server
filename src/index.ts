@@ -1,22 +1,32 @@
-import "dotenv/config";
 import http from "http";
 import app from "./app";
-import dbConnection from "./db";
+import env from "./config/env";
+import dbConnection, { disconnectDatabase } from "./db/db";
 
 const server = http.createServer(app);
-const PORT = process.env.PORT || 5000;
 
 const main = async (): Promise<void> => {
   try {
     await dbConnection();
-    server.listen(PORT, () => {
+    server.listen(env.port, () => {
       console.log(
-        `Server started on port ${PORT} at ${new Date().toLocaleTimeString()}`
+        `HungryHulk API running on port ${env.port} (${env.nodeEnv})`
       );
     });
+
+    const shutdown = async (signal: string) => {
+      console.log(`Received ${signal}, shutting down gracefully...`);
+      server.close(async () => {
+        await disconnectDatabase();
+        process.exit(0);
+      });
+    };
+
+    process.on("SIGTERM", () => void shutdown("SIGTERM"));
+    process.on("SIGINT", () => void shutdown("SIGINT"));
   } catch (e) {
-    console.log("Database error");
-    console.log(e);
+    console.error("Database startup error:", e);
+    process.exit(1);
   }
 };
 
