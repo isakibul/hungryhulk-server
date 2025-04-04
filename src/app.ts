@@ -1,16 +1,34 @@
-import "dotenv/config";
 import express, { Request, Response } from "express";
 import cors from "cors";
+import mongoose from "mongoose";
+import env from "./config/env";
+import requestLogger from "./middleware/logger";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import routes from "./routes";
 
 const app = express();
-app.use(express.json());
-app.use(cors());
+app.use(express.json({ limit: "1mb" }));
+app.use(
+  cors({
+    origin: env.corsOrigin === "*" ? true : env.corsOrigin.split(","),
+    credentials: true,
+  })
+);
+app.use(requestLogger);
+
+app.get("/health", (_req: Request, res: Response) => {
+  const states = ["disconnected", "connected", "connecting", "disconnecting"];
+  res.status(200).json({
+    status: "ok",
+    message: "Health is okay.",
+    database: states[mongoose.connection.readyState] || "unknown",
+    uptime: Math.floor(process.uptime()),
+  });
+});
 
 app.use(routes);
 
-app.get("/health", (_req: Request, res: Response) => {
-  res.status(200).json({ message: "Health is okay." });
-});
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
