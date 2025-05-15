@@ -23,4 +23,19 @@ router
   .post(controllers.addBlog)
   .get(controllers.getAllBlog);
 
+router.get("/api/blog/:id", controllers.getBlogById);
+
+router
+  .route("/api/reservations")
+  .post(controllers.createReservation)
+  .get(controllers.getAllReservations);
+
+router.post("/api/contact", controllers.createContactMessage);
+router.post("/api/newsletter", controllers.subscribeNewsletter);
+
+router
+  .route("/api/orders")
+  .post(controllers.createOrder)
+  .get(controllers.getAllOrders);
+
 export default router;
