@@ -1,4 +1,5 @@
 import addMenu from "./addMenu";
 import getAllMenu from "./getAllMenu";
+import { updateMenu, deleteMenu } from "./manageMenu";
 
-export { addMenu, getAllMenu };
+export { addMenu, getAllMenu, updateMenu, deleteMenu };
