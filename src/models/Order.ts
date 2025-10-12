@@ -9,6 +9,7 @@ export interface OrderItem {
 }
 
 export interface IOrder extends Document {
+  userId?: string;
   customerName: string;
   customerEmail: string;
   deliveryAddress: string;
@@ -20,6 +21,7 @@ export interface IOrder extends Document {
 
 const orderSchema = new Schema<IOrder>(
   {
+    userId: { type: String, trim: true },
     customerName: { type: String, required: true, trim: true },
     customerEmail: { type: String, required: true, trim: true, lowercase: true },
     deliveryAddress: { type: String, required: true, trim: true },

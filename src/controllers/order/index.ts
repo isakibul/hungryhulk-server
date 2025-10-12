@@ -1,7 +1,14 @@
 import { Request, Response } from "express";
+import mongoose from "mongoose";
 import Order from "../../models/Order";
+import { AuthRequest } from "../../middleware/auth";
 
-export const createOrder = async (req: Request, res: Response): Promise<Response> => {
+const ALLOWED_ORDER_STATUSES = ["PENDING", "PREPARING", "DELIVERED", "CANCELLED"] as const;
+
+export const createOrder = async (
+  req: AuthRequest,
+  res: Response
+): Promise<Response> => {
   try {
     const { customerName, customerEmail, deliveryAddress, items } = req.body;
 
@@ -32,6 +39,7 @@ export const createOrder = async (req: Request, res: Response): Promise<Response
     );
 
     const order = await Order.create({
+      userId: req.user?.id,
       customerName,
       customerEmail,
       deliveryAddress,
@@ -57,6 +65,69 @@ export const getAllOrders = async (_req: Request, res: Response): Promise<Respon
     return res.status(200).json({ status: 200, data: orders });
   } catch (error) {
     console.error("Error fetching orders:", error);
+    return res.status(500).json({ status: 500, message: "Internal Server Error" });
+  }
+};
+
+export const getMyOrders = async (
+  req: AuthRequest,
+  res: Response
+): Promise<Response> => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ status: 401, message: "Unauthorized" });
+    }
+
+    const orders = await Order.find({
+      $or: [{ userId: req.user.id }, { customerEmail: req.user.email }],
+    }).sort({ createdAt: -1 });
+
+    return res.status(200).json({ status: 200, data: orders });
+  } catch (error) {
+    console.error("Error fetching customer orders:", error);
+    return res.status(500).json({ status: 500, message: "Internal Server Error" });
+  }
+};
+
+export const updateOrderStatus = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  try {
+    const id = String(req.params.id);
+    const { status } = req.body as { status?: string };
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ status: 400, message: "Invalid order ID." });
+    }
+
+    if (
+      !status ||
+      !ALLOWED_ORDER_STATUSES.includes(status as (typeof ALLOWED_ORDER_STATUSES)[number])
+    ) {
+      return res.status(400).json({
+        status: 400,
+        message: "Invalid order status.",
+      });
+    }
+
+    const updated = await Order.findByIdAndUpdate(
+      id,
+      { status },
+      { new: true, runValidators: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ status: 404, message: "Order not found." });
+    }
+
+    return res.status(200).json({
+      status: 200,
+      message: "Order status updated.",
+      data: updated,
+    });
+  } catch (error) {
+    console.error("Error updating order status:", error);
     return res.status(500).json({ status: 500, message: "Internal Server Error" });
   }
 };
