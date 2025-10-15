@@ -1,3 +1,5 @@
+import bcrypt from "bcryptjs";
+import env from "../config/env";
 import dbConnection, { disconnectDatabase } from "./db";
 import {
   Blog,
@@ -8,6 +10,7 @@ import {
   PopularMenu,
   Reservation,
   Review,
+  User,
 } from "../models";
 
 const menuSeed = [
@@ -419,8 +422,34 @@ const seedData = async () => {
       ContactMessage.deleteMany({}),
       NewsletterSubscriber.deleteMany({}),
       Order.deleteMany({}),
+      User.deleteMany({}),
     ]);
     console.log("Existing collections cleared (--reset).");
+  }
+
+  const existingAdmin = await User.findOne({ email: env.adminEmail.toLowerCase() });
+  if (!existingAdmin) {
+    const adminPasswordHash = await bcrypt.hash(env.adminPassword, 10);
+    await User.create({
+      name: "HungryHulk Admin",
+      email: env.adminEmail.toLowerCase(),
+      passwordHash: adminPasswordHash,
+      role: "ADMIN",
+    });
+    console.log(`Seeded admin account (${env.adminEmail}).`);
+  }
+
+  const customerEmail = "customer@hungryhulk.kitchen";
+  const existingCustomer = await User.findOne({ email: customerEmail });
+  if (!existingCustomer) {
+    const customerPasswordHash = await bcrypt.hash("Customer@12345", 10);
+    await User.create({
+      name: "Amina Rahman",
+      email: customerEmail,
+      passwordHash: customerPasswordHash,
+      role: "CUSTOMER",
+    });
+    console.log(`Seeded sample customer account (${customerEmail}).`);
   }
 
   let seededMenus = await Menu.find();

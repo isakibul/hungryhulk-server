@@ -6,6 +6,8 @@ import * as reservationController from "./reservation";
 import * as contactController from "./contact";
 import * as newsletterController from "./newsletter";
 import * as orderController from "./order";
+import * as authController from "./auth";
+import * as adminController from "./admin";
 
 export default {
   ...popularMenuController,
@@ -16,4 +18,6 @@ export default {
   ...contactController,
   ...newsletterController,
   ...orderController,
+  ...authController,
+  ...adminController,
 };

@@ -6,6 +6,7 @@ import Reservation from "./Reservation";
 import ContactMessage from "./ContactMessage";
 import NewsletterSubscriber from "./NewsletterSubscriber";
 import Order from "./Order";
+import User from "./User";
 
 export {
   PopularMenu,
@@ -16,4 +17,5 @@ export {
   ContactMessage,
   NewsletterSubscriber,
   Order,
+  User,
 };
