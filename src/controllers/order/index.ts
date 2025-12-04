@@ -131,3 +131,73 @@ export const updateOrderStatus = async (
     return res.status(500).json({ status: 500, message: "Internal Server Error" });
   }
 };
+
+export const updateOrder = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  try {
+    const id = String(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ status: 400, message: "Invalid order ID." });
+    }
+
+    const { customerName, customerEmail, deliveryAddress, status } = req.body;
+    if (
+      status !== undefined &&
+      !ALLOWED_ORDER_STATUSES.includes(status as (typeof ALLOWED_ORDER_STATUSES)[number])
+    ) {
+      return res.status(400).json({ status: 400, message: "Invalid order status." });
+    }
+
+    const updated = await Order.findByIdAndUpdate(
+      id,
+      {
+        ...(customerName !== undefined && { customerName }),
+        ...(customerEmail !== undefined && { customerEmail }),
+        ...(deliveryAddress !== undefined && { deliveryAddress }),
+        ...(status !== undefined && { status }),
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ status: 404, message: "Order not found." });
+    }
+
+    return res.status(200).json({
+      status: 200,
+      message: "Order updated successfully.",
+      data: updated,
+    });
+  } catch (error) {
+    console.error("Error updating order:", error);
+    return res.status(500).json({ status: 500, message: "Internal Server Error" });
+  }
+};
+
+export const deleteOrder = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  try {
+    const id = String(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ status: 400, message: "Invalid order ID." });
+    }
+
+    const deleted = await Order.findByIdAndDelete(id);
+    if (!deleted) {
+      return res.status(404).json({ status: 404, message: "Order not found." });
+    }
+
+    return res.status(200).json({
+      status: 200,
+      message: "Order deleted successfully.",
+      data: deleted,
+    });
+  } catch (error) {
+    console.error("Error deleting order:", error);
+    return res.status(500).json({ status: 500, message: "Internal Server Error" });
+  }
+};
