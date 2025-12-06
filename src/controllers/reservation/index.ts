@@ -97,6 +97,56 @@ export const updateReservationStatus = async (
   }
 };
 
+export const updateReservation = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  try {
+    const id = String(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ status: 400, message: "Invalid reservation ID." });
+    }
+
+    const { name, email, phone, guests, date, time, notes, status } = req.body;
+    if (
+      status !== undefined &&
+      !ALLOWED_RESERVATION_STATUSES.includes(
+        status as (typeof ALLOWED_RESERVATION_STATUSES)[number]
+      )
+    ) {
+      return res.status(400).json({ status: 400, message: "Invalid reservation status." });
+    }
+
+    const updated = await Reservation.findByIdAndUpdate(
+      id,
+      {
+        ...(name !== undefined && { name }),
+        ...(email !== undefined && { email }),
+        ...(phone !== undefined && { phone }),
+        ...(guests !== undefined && { guests: Number(guests) || 2 }),
+        ...(date !== undefined && { date }),
+        ...(time !== undefined && { time }),
+        ...(notes !== undefined && { notes }),
+        ...(status !== undefined && { status }),
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ status: 404, message: "Reservation not found." });
+    }
+
+    return res.status(200).json({
+      status: 200,
+      message: "Reservation updated successfully.",
+      data: updated,
+    });
+  } catch (error) {
+    console.error("Error updating reservation:", error);
+    return res.status(500).json({ status: 500, message: "Internal Server Error" });
+  }
+};
+
 export const deleteReservation = async (
   req: Request,
   res: Response
