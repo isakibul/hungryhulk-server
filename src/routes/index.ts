@@ -9,12 +9,18 @@ router.post("/api/auth/register", controllers.register);
 router.post("/api/auth/login", controllers.login);
 router.get("/api/auth/me", requireAuth, controllers.getCurrentUser);
 
-// Public + Admin Menu
+// Public + Admin Popular Menu
 router
   .route("/api/popularmenu")
   .post(requireAuth, requireAdmin, controllers.addPopularMenu)
   .get(controllers.getAllPopularMenu);
 
+router
+  .route("/api/popularmenu/:id")
+  .patch(requireAuth, requireAdmin, controllers.updatePopularMenu)
+  .delete(requireAuth, requireAdmin, controllers.deletePopularMenu);
+
+// Public + Admin Menu
 router
   .route("/api/menu")
   .post(requireAuth, requireAdmin, controllers.addMenu)
@@ -30,6 +36,11 @@ router
   .route("/api/review")
   .post(controllers.addReview)
   .get(controllers.getAllReview);
+
+router
+  .route("/api/review/:id")
+  .patch(requireAuth, requireAdmin, controllers.updateReview)
+  .delete(requireAuth, requireAdmin, controllers.deleteReview);
 
 // Blogs
 router
@@ -49,17 +60,16 @@ router
   .post(controllers.createReservation)
   .get(requireAuth, requireAdmin, controllers.getAllReservations);
 
+router
+  .route("/api/reservations/:id")
+  .patch(requireAuth, requireAdmin, controllers.updateReservation)
+  .delete(requireAuth, requireAdmin, controllers.deleteReservation);
+
 router.patch(
   "/api/reservations/:id/status",
   requireAuth,
   requireAdmin,
   controllers.updateReservationStatus
-);
-router.delete(
-  "/api/reservations/:id",
-  requireAuth,
-  requireAdmin,
-  controllers.deleteReservation
 );
 
 // Contact & Newsletter
@@ -80,6 +90,13 @@ router
   .post(controllers.subscribeNewsletter)
   .get(requireAuth, requireAdmin, controllers.getAllNewsletterSubscribers);
 
+router.delete(
+  "/api/newsletter/:id",
+  requireAuth,
+  requireAdmin,
+  controllers.deleteNewsletterSubscriber
+);
+
 // Orders
 router.get("/api/orders/my", requireAuth, controllers.getMyOrders);
 
@@ -87,6 +104,11 @@ router
   .route("/api/orders")
   .post(optionalAuth, controllers.createOrder)
   .get(requireAuth, requireAdmin, controllers.getAllOrders);
+
+router
+  .route("/api/orders/:id")
+  .patch(requireAuth, requireAdmin, controllers.updateOrder)
+  .delete(requireAuth, requireAdmin, controllers.deleteOrder);
 
 router.patch(
   "/api/orders/:id/status",
@@ -97,7 +119,17 @@ router.patch(
 
 // Admin dashboard & users
 router.get("/api/admin/stats", requireAuth, requireAdmin, controllers.getAdminStats);
-router.get("/api/admin/users", requireAuth, requireAdmin, controllers.getAllUsers);
+
+router
+  .route("/api/admin/users")
+  .get(requireAuth, requireAdmin, controllers.getAllUsers)
+  .post(requireAuth, requireAdmin, controllers.createUserByAdmin);
+
+router
+  .route("/api/admin/users/:id")
+  .patch(requireAuth, requireAdmin, controllers.updateUserByAdmin)
+  .delete(requireAuth, requireAdmin, controllers.deleteUserByAdmin);
+
 router.patch(
   "/api/admin/users/:id/role",
   requireAuth,
