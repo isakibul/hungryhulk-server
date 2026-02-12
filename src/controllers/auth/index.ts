@@ -2,6 +2,10 @@ import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import User from "../../models/User";
 import { AuthRequest, signToken } from "../../middleware/auth";
+import { clampString, isValidEmail } from "../../utils/validation";
+
+const DUMMY_PASSWORD_HASH =
+  "$2a$10$CwTycUXWue0Thq9StjUM0uJ8u1q7oY6c7e2T5p6l9w8q2r3s4t5u6";
 
 export const register = async (req: Request, res: Response): Promise<Response> => {
   try {
@@ -11,22 +15,23 @@ export const register = async (req: Request, res: Response): Promise<Response> =
       password?: string;
     };
 
-    if (!name?.trim() || !email?.trim() || !password) {
+    const cleanName = clampString(name, 100);
+    if (!cleanName || !isValidEmail(email) || typeof password !== "string") {
       return res.status(400).json({
         status: 400,
-        message: "Name, email, and password are required.",
+        message: "Valid name, email, and password are required.",
       });
     }
 
-    if (password.length < 6) {
+    if (password.length < 6 || password.length > 72) {
       return res.status(400).json({
         status: 400,
-        message: "Password must be at least 6 characters.",
+        message: "Password must be between 6 and 72 characters.",
       });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const existing = await User.findOne({ email: normalizedEmail });
+    const existing = await User.findOne({ email: normalizedEmail }).lean();
     if (existing) {
       return res.status(409).json({
         status: 409,
@@ -36,7 +41,7 @@ export const register = async (req: Request, res: Response): Promise<Response> =
 
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await User.create({
-      name: name.trim(),
+      name: cleanName,
       email: normalizedEmail,
       passwordHash,
       role: "CUSTOMER",
@@ -68,16 +73,23 @@ export const login = async (req: Request, res: Response): Promise<Response> => {
       password?: string;
     };
 
-    if (!email?.trim() || !password) {
+    if (
+      !isValidEmail(email) ||
+      typeof password !== "string" ||
+      password.length === 0 ||
+      password.length > 72
+    ) {
       return res.status(400).json({
         status: 400,
-        message: "Email and password are required.",
+        message: "Valid email and password are required.",
       });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
     const user = await User.findOne({ email: normalizedEmail }).select("+passwordHash");
+
     if (!user) {
+      await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
       return res.status(401).json({
         status: 401,
         message: "Invalid email or password.",
@@ -119,7 +131,7 @@ export const getCurrentUser = async (
     if (!req.user) {
       return res.status(401).json({ status: 401, message: "Unauthorized" });
     }
-    const user = await User.findById(req.user.id);
+    const user = await User.findById(req.user.id).lean();
     if (!user) {
       return res.status(404).json({ status: 404, message: "User not found." });
     }
