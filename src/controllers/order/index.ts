@@ -1,9 +1,17 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import Order from "../../models/Order";
+import Menu from "../../models/Menu";
 import { AuthRequest } from "../../middleware/auth";
+import {
+  clampString,
+  isValidEmail,
+  parseNumericPrice,
+} from "../../utils/validation";
 
 const ALLOWED_ORDER_STATUSES = ["PENDING", "PREPARING", "DELIVERED", "CANCELLED"] as const;
+const MAX_ITEMS_PER_ORDER = 30;
+const MAX_QTY_PER_ITEM = 50;
 
 export const createOrder = async (
   req: AuthRequest,
@@ -12,26 +20,52 @@ export const createOrder = async (
   try {
     const { customerName, customerEmail, deliveryAddress, items } = req.body;
 
+    const cleanName = clampString(customerName, 100);
+    const cleanAddress = clampString(deliveryAddress, 300);
+
     if (
-      !customerName ||
-      !customerEmail ||
-      !deliveryAddress ||
+      !cleanName ||
+      !isValidEmail(customerEmail) ||
+      !cleanAddress ||
       !Array.isArray(items) ||
-      items.length === 0
+      items.length === 0 ||
+      items.length > MAX_ITEMS_PER_ORDER
     ) {
       return res.status(400).json({
         status: 400,
-        message: "Customer details and at least one cart item are required.",
+        message: "Valid customer details and 1-30 cart items are required.",
       });
     }
 
-    const normalizedItems = items.map((item) => ({
-      menuId: item._id || item.menuId,
-      title: String(item.title),
-      price: parseFloat(String(item.price).replace("$", "")) || 0,
-      quantity: Math.max(1, Number(item.quantity) || 1),
-      imageUrl: item.imageUrl,
-    }));
+    const menuIds = items
+      .map((i) => String(i._id || i.menuId || ""))
+      .filter((id) => mongoose.Types.ObjectId.isValid(id));
+
+    const dbMenus =
+      menuIds.length > 0
+        ? await Menu.find({ _id: { $in: menuIds } }).lean()
+        : [];
+    const menuMap = new Map(dbMenus.map((m) => [String(m._id), m]));
+
+    const normalizedItems = items.map((item) => {
+      const id = String(item._id || item.menuId || "");
+      const authoritative = menuMap.get(id);
+      const price = authoritative
+        ? parseNumericPrice(authoritative.price)
+        : parseNumericPrice(item.price);
+      const quantity = Math.min(
+        MAX_QTY_PER_ITEM,
+        Math.max(1, Math.floor(Number(item.quantity) || 1))
+      );
+
+      return {
+        menuId: id || undefined,
+        title: clampString(authoritative?.title || item.title, 120) || "Menu Item",
+        price,
+        quantity,
+        imageUrl: authoritative?.imageUrl || item.imageUrl,
+      };
+    });
 
     const totalQuantity = normalizedItems.reduce((sum, i) => sum + i.quantity, 0);
     const totalPrice = Number(
@@ -40,9 +74,9 @@ export const createOrder = async (
 
     const order = await Order.create({
       userId: req.user?.id,
-      customerName,
-      customerEmail,
-      deliveryAddress,
+      customerName: cleanName,
+      customerEmail: customerEmail.trim().toLowerCase(),
+      deliveryAddress: cleanAddress,
       items: normalizedItems,
       totalQuantity,
       totalPrice,
@@ -61,7 +95,7 @@ export const createOrder = async (
 
 export const getAllOrders = async (_req: Request, res: Response): Promise<Response> => {
   try {
-    const orders = await Order.find().sort({ createdAt: -1 });
+    const orders = await Order.find().sort({ createdAt: -1 }).lean();
     return res.status(200).json({ status: 200, data: orders });
   } catch (error) {
     console.error("Error fetching orders:", error);
@@ -80,7 +114,9 @@ export const getMyOrders = async (
 
     const orders = await Order.find({
       $or: [{ userId: req.user.id }, { customerEmail: req.user.email }],
-    }).sort({ createdAt: -1 });
+    })
+      .sort({ createdAt: -1 })
+      .lean();
 
     return res.status(200).json({ status: 200, data: orders });
   } catch (error) {
@@ -150,12 +186,22 @@ export const updateOrder = async (
       return res.status(400).json({ status: 400, message: "Invalid order status." });
     }
 
+    if (customerEmail !== undefined && !isValidEmail(customerEmail)) {
+      return res.status(400).json({ status: 400, message: "Invalid email address." });
+    }
+
     const updated = await Order.findByIdAndUpdate(
       id,
       {
-        ...(customerName !== undefined && { customerName }),
-        ...(customerEmail !== undefined && { customerEmail }),
-        ...(deliveryAddress !== undefined && { deliveryAddress }),
+        ...(customerName !== undefined && {
+          customerName: clampString(customerName, 100),
+        }),
+        ...(customerEmail !== undefined && {
+          customerEmail: customerEmail.trim().toLowerCase(),
+        }),
+        ...(deliveryAddress !== undefined && {
+          deliveryAddress: clampString(deliveryAddress, 300),
+        }),
         ...(status !== undefined && { status }),
       },
       { new: true, runValidators: true }
