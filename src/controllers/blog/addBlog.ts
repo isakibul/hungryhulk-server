@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
 import { Blog } from "../../models";
+import { clampString, isSafeImageUrl } from "../../utils/validation";
 
-const addBlog = async (req: Request, res: Response): Promise<Response | void> => {
+const addBlog = async (req: Request, res: Response): Promise<Response> => {
   try {
     const {
       blogImageUrl,
@@ -13,38 +14,43 @@ const addBlog = async (req: Request, res: Response): Promise<Response | void> =>
       description3,
     } = req.body;
 
+    const cleanTitle = clampString(title, 200);
+    const cleanSub = clampString(subDescription, 400);
+    const cleanDesc1 = clampString(description1, 4000);
+    const cleanDesc2 = clampString(description2, 4000) || cleanDesc1;
+    const cleanDesc3 = clampString(description3, 4000) || cleanSub;
+
     if (
-      !blogImageUrl ||
-      !innerCoverURL ||
-      !title ||
-      !subDescription ||
-      !description1 ||
-      !description2 ||
-      !description3
+      !cleanTitle ||
+      !cleanSub ||
+      !cleanDesc1 ||
+      !isSafeImageUrl(blogImageUrl) ||
+      !isSafeImageUrl(innerCoverURL || blogImageUrl)
     ) {
-      return res.status(400).send("Missing required fields.");
+      return res.status(400).json({
+        status: 400,
+        message: "Valid title, summary, content, and image URLs are required.",
+      });
     }
 
-    const newBlog = new Blog({
-      blogImageUrl,
-      innerCoverURL,
-      title,
-      subDescription,
-      description1,
-      description2,
-      description3,
+    const newBlog = await Blog.create({
+      blogImageUrl: blogImageUrl.trim(),
+      innerCoverURL: (innerCoverURL || blogImageUrl).trim(),
+      title: cleanTitle,
+      subDescription: cleanSub,
+      description1: cleanDesc1,
+      description2: cleanDesc2,
+      description3: cleanDesc3,
     });
 
-    try {
-      await newBlog.save();
-      return res.status(201).send("Blog created successfully.");
-    } catch (saveError) {
-      console.error("Error saving blog:", saveError);
-      return res.status(500).send("Error saving blog to the database.");
-    }
+    return res.status(201).json({
+      status: 201,
+      message: "Blog created successfully.",
+      data: newBlog,
+    });
   } catch (error) {
-    console.error("Error processing request:", error);
-    return res.status(500).send("Internal Server Error");
+    console.error("Error saving blog:", error);
+    return res.status(500).json({ status: 500, message: "Internal Server Error" });
   }
 };
 
