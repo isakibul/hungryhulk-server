@@ -1,29 +1,33 @@
 import { Request, Response } from "express";
 import { PopularMenu } from "../../models";
+import { clampString, isSafeImageUrl } from "../../utils/validation";
 
-const addPopularMenu = async (req: Request, res: Response): Promise<Response | void> => {
+const addPopularMenu = async (req: Request, res: Response): Promise<Response> => {
   try {
     const { imageUrl, title, ratings } = req.body;
-    if (!imageUrl || !title || !ratings) {
-      return res.status(400).send("Missing required fields.");
+    const cleanTitle = clampString(title, 120);
+
+    if (!cleanTitle || !isSafeImageUrl(imageUrl)) {
+      return res.status(400).json({
+        status: 400,
+        message: "Valid dish title and image URL are required.",
+      });
     }
 
-    const newPopularMenu = new PopularMenu({
-      imageUrl,
-      title,
-      ratings,
+    const newPopularMenu = await PopularMenu.create({
+      imageUrl: imageUrl.trim(),
+      title: cleanTitle,
+      ratings: String(Math.min(5, Math.max(1, Number(ratings) || 5))),
     });
 
-    try {
-      await newPopularMenu.save();
-      return res.status(201).send("Popular menu created successfully.");
-    } catch (saveError) {
-      console.error("Error saving menu:", saveError);
-      return res.status(500).send("Error saving popular menu to the database.");
-    }
+    return res.status(201).json({
+      status: 201,
+      message: "Popular menu created successfully.",
+      data: newPopularMenu,
+    });
   } catch (error) {
-    console.error("Error processing request:", error);
-    return res.status(500).send("Internal Server Error");
+    console.error("Error saving popular menu:", error);
+    return res.status(500).json({ status: 500, message: "Internal Server Error" });
   }
 };
 
