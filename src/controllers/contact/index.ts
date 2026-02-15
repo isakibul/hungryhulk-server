@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import ContactMessage from "../../models/ContactMessage";
+import { clampString, isValidEmail } from "../../utils/validation";
 
 export const createContactMessage = async (
   req: Request,
@@ -7,14 +8,21 @@ export const createContactMessage = async (
 ): Promise<Response> => {
   try {
     const { name, email, message } = req.body;
-    if (!name || !email || !message) {
+    const cleanName = clampString(name, 100);
+    const cleanMessage = clampString(message, 2000);
+
+    if (!cleanName || !isValidEmail(email) || !cleanMessage) {
       return res.status(400).json({
         status: 400,
-        message: "Name, email, and message are required.",
+        message: "Valid name, email, and message are required.",
       });
     }
 
-    const saved = await ContactMessage.create({ name, email, message });
+    const saved = await ContactMessage.create({
+      name: cleanName,
+      email: email.trim().toLowerCase(),
+      message: cleanMessage,
+    });
     return res.status(201).json({
       status: 201,
       message: "Message received! We will respond shortly.",

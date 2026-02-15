@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import NewsletterSubscriber from "../../models/NewsletterSubscriber";
+import { isValidEmail } from "../../utils/validation";
 
 export const subscribeNewsletter = async (
   req: Request,
@@ -7,7 +8,7 @@ export const subscribeNewsletter = async (
 ): Promise<Response> => {
   try {
     const { email } = req.body as { email?: string };
-    if (!email || !email.includes("@")) {
+    if (!isValidEmail(email)) {
       return res.status(400).json({
         status: 400,
         message: "A valid email address is required.",
@@ -15,7 +16,7 @@ export const subscribeNewsletter = async (
     }
 
     const normalized = email.trim().toLowerCase();
-    const existing = await NewsletterSubscriber.findOne({ email: normalized });
+    const existing = await NewsletterSubscriber.findOne({ email: normalized }).lean();
     if (existing) {
       return res.status(200).json({
         status: 200,
