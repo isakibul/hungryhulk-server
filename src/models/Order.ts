@@ -45,6 +45,10 @@ const orderSchema = new Schema<IOrder>(
   { timestamps: true }
 );
 
+orderSchema.index({ userId: 1, createdAt: -1 });
+orderSchema.index({ customerEmail: 1, createdAt: -1 });
+orderSchema.index({ status: 1, createdAt: -1 });
+
 const Order = mongoose.model<IOrder>("Order", orderSchema);
 
 export default Order;

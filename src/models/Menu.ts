@@ -12,7 +12,7 @@ export interface IMenu extends Document {
 const menuSchema = new Schema<IMenu>({
   imageUrl: String,
   title: String,
-  category: String,
+  category: { type: String, index: true },
   ratings: String,
   description: String,
   price: String,

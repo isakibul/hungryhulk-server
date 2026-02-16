@@ -29,6 +29,9 @@ const reservationSchema = new Schema<IReservation>(
   { timestamps: true }
 );
 
+reservationSchema.index({ date: 1, status: 1 });
+reservationSchema.index({ createdAt: -1 });
+
 const Reservation = mongoose.model<IReservation>("Reservation", reservationSchema);
 
 export default Reservation;

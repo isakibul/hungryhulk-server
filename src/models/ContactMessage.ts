@@ -15,6 +15,8 @@ const contactMessageSchema = new Schema<IContactMessage>(
   { timestamps: true }
 );
 
+contactMessageSchema.index({ createdAt: -1 });
+
 const ContactMessage = mongoose.model<IContactMessage>(
   "ContactMessage",
   contactMessageSchema
