@@ -20,7 +20,8 @@ const getAllMenu = async (req: Request, res: Response): Promise<Response> => {
       ];
     }
 
-    const menu = await Menu.find(filter);
+    const menu = await Menu.find(filter).lean();
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
     return res.status(200).json({ status: 200, data: menu });
   } catch (error) {
     console.error("Error fetching menu:", error);
