@@ -44,7 +44,7 @@ export const getAllReservations = async (
   res: Response
 ): Promise<Response> => {
   try {
-    const reservations = await Reservation.find().sort({ createdAt: -1 });
+    const reservations = await Reservation.find().sort({ createdAt: -1 }).lean();
     return res.status(200).json({ status: 200, data: reservations });
   } catch (error) {
     console.error("Error fetching reservations:", error);

@@ -39,8 +39,8 @@ export const getAdminStats = async (_req: Request, res: Response): Promise<Respo
         { $match: { status: { $ne: "CANCELLED" } } },
         { $group: { _id: null, totalRevenue: { $sum: "$totalPrice" } } },
       ]),
-      Order.find().sort({ createdAt: -1 }).limit(5),
-      Reservation.find().sort({ createdAt: -1 }).limit(5),
+      Order.find().sort({ createdAt: -1 }).limit(5).lean(),
+      Reservation.find().sort({ createdAt: -1 }).limit(5).lean(),
     ]);
 
     const totalRevenue = Number(
@@ -73,7 +73,7 @@ export const getAdminStats = async (_req: Request, res: Response): Promise<Respo
 
 export const getAllUsers = async (_req: Request, res: Response): Promise<Response> => {
   try {
-    const users = await User.find().sort({ createdAt: -1 });
+    const users = await User.find().sort({ createdAt: -1 }).lean();
     return res.status(200).json({ status: 200, data: users });
   } catch (error) {
     console.error("Error fetching users:", error);
@@ -130,7 +130,7 @@ export const getAllContactMessages = async (
   res: Response
 ): Promise<Response> => {
   try {
-    const messages = await ContactMessage.find().sort({ createdAt: -1 });
+    const messages = await ContactMessage.find().sort({ createdAt: -1 }).lean();
     return res.status(200).json({ status: 200, data: messages });
   } catch (error) {
     console.error("Error fetching contact messages:", error);
@@ -169,7 +169,7 @@ export const getAllNewsletterSubscribers = async (
   res: Response
 ): Promise<Response> => {
   try {
-    const subscribers = await NewsletterSubscriber.find().sort({ createdAt: -1 });
+    const subscribers = await NewsletterSubscriber.find().sort({ createdAt: -1 }).lean();
     return res.status(200).json({
       status: 200,
       data: subscribers,
