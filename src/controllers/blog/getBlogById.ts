@@ -9,11 +9,12 @@ const getBlogById = async (req: Request, res: Response): Promise<Response> => {
       return res.status(400).json({ status: 400, message: "Invalid blog ID" });
     }
 
-    const blog = await Blog.findById(id);
+    const blog = await Blog.findById(id).lean();
     if (!blog) {
       return res.status(404).json({ status: 404, message: "Blog not found" });
     }
 
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
     return res.status(200).json({ status: 200, data: blog });
   } catch (error) {
     console.error("Error fetching blog by ID:", error);
