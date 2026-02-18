@@ -1,12 +1,16 @@
 import express from "express";
 import controllers from "../controllers";
 import { optionalAuth, requireAdmin, requireAuth } from "../middleware/auth";
+import {
+  authRateLimiter,
+  publicWriteRateLimiter,
+} from "../middleware/rateLimiter";
 
 const router = express.Router();
 
 // Auth
-router.post("/api/auth/register", controllers.register);
-router.post("/api/auth/login", controllers.login);
+router.post("/api/auth/register", authRateLimiter, controllers.register);
+router.post("/api/auth/login", authRateLimiter, controllers.login);
 router.get("/api/auth/me", requireAuth, controllers.getCurrentUser);
 
 // Public + Admin Popular Menu
@@ -34,7 +38,7 @@ router
 // Reviews
 router
   .route("/api/review")
-  .post(controllers.addReview)
+  .post(publicWriteRateLimiter, controllers.addReview)
   .get(controllers.getAllReview);
 
 router
@@ -57,7 +61,7 @@ router
 // Reservations
 router
   .route("/api/reservations")
-  .post(controllers.createReservation)
+  .post(publicWriteRateLimiter, controllers.createReservation)
   .get(requireAuth, requireAdmin, controllers.getAllReservations);
 
 router
@@ -75,7 +79,7 @@ router.patch(
 // Contact & Newsletter
 router
   .route("/api/contact")
-  .post(controllers.createContactMessage)
+  .post(publicWriteRateLimiter, controllers.createContactMessage)
   .get(requireAuth, requireAdmin, controllers.getAllContactMessages);
 
 router.delete(
@@ -87,7 +91,7 @@ router.delete(
 
 router
   .route("/api/newsletter")
-  .post(controllers.subscribeNewsletter)
+  .post(publicWriteRateLimiter, controllers.subscribeNewsletter)
   .get(requireAuth, requireAdmin, controllers.getAllNewsletterSubscribers);
 
 router.delete(
@@ -102,7 +106,7 @@ router.get("/api/orders/my", requireAuth, controllers.getMyOrders);
 
 router
   .route("/api/orders")
-  .post(optionalAuth, controllers.createOrder)
+  .post(publicWriteRateLimiter, optionalAuth, controllers.createOrder)
   .get(requireAuth, requireAdmin, controllers.getAllOrders);
 
 router
